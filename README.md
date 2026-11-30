@@ -7,7 +7,7 @@ questions.
 
 It runs on iOS, Android, web, Windows, macOS and Linux from one Flutter codebase.
 
-## What works today (step 2: core app, offline)
+## What works today
 
 - Create, rename and delete lists
 - Add items with a name, a note and a photo
@@ -15,9 +15,22 @@ It runs on iOS, Android, web, Windows, macOS and Linux from one Flutter codebase
   **Undo last answer**
 - Stop part-way and the item waits in a "Not ranked yet" tray
 - Drag to fine-tune the order, or re-rank an item with questions
-- Everything is saved on the device (SQLite) and survives restarts
+- Everything is saved on the device (SQLite) and works offline
+- Optional sign-in (email code, Google, Apple) to sync lists across devices
+- Read-only share links that open on the web without an account
+- Export a list as an image, text or a CSV file
 
-Sign-in, sync across devices, sharing and export come in step 3.
+## Cloud setup
+
+Sync and share links use [Supabase](https://supabase.com). Follow
+[SUPABASE_SETUP.md](SUPABASE_SETUP.md) once to create the tables and turn on
+sign-in. Without an account, the app keeps everything on the device.
+
+The project address and publishable key are in `lib/config.dart`. The
+publishable key is meant to ship in the app: the database's row-level security
+rules decide what it can reach. Never put the service role key in the app.
+
+To check the privacy rules locally: `supabase/tests/run.sh` (needs Postgres).
 
 ## How it is built
 
@@ -25,6 +38,9 @@ Sign-in, sync across devices, sharing and export come in step 3.
 | --- | --- |
 | `lib/ranking/` | `InsertionSession` (the binary-search question flow) and `rank_key.dart` (sortable position keys) |
 | `lib/data/` | Drift database tables and the `Repository` that screens use |
+| `lib/sync/` | `SyncEngine` (push and pull, newest edit wins), the Supabase connection and sign-in |
+| `lib/share/` | Share links and text/CSV export |
+| `supabase/` | Database setup script and privacy-rule tests |
 | `lib/screens/` | Home, list, item editor and compare screens |
 | `lib/widgets/` | Shared pieces such as the raised card and item photo |
 | `web/` | `sqlite3.wasm` and `drift_worker.js`, which the web build needs for storage |
