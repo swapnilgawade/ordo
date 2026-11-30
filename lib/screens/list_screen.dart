@@ -8,6 +8,7 @@ import '../widgets/item_photo.dart';
 import '../widgets/raised_card.dart';
 import 'compare_screen.dart';
 import 'item_editor_screen.dart';
+import 'share_sheet.dart';
 
 /// One list: its items in rank order, plus a tray of items not ranked yet.
 class ListScreen extends StatefulWidget {
@@ -82,6 +83,12 @@ class _ListScreenState extends State<ListScreen> {
         return Scaffold(
           appBar: AppBar(
             actions: [
+              if (list != null)
+                IconButton(
+                  tooltip: 'Share or export',
+                  icon: const Icon(Icons.ios_share_rounded),
+                  onPressed: () => showShareSheet(context, list),
+                ),
               if (list != null)
                 PopupMenuButton<String>(
                   tooltip: 'List options',

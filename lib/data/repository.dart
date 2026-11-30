@@ -19,6 +19,9 @@ class Repository {
     : _clock = clock ?? DateTime.now;
 
   final AppDatabase _db;
+
+  /// The database underneath, for the sync engine.
+  AppDatabase get db => _db;
   final DateTime Function() _clock;
   static const _uuid = Uuid();
 
@@ -73,6 +76,7 @@ class Repository {
         RankListsCompanion(
           title: Value(title.trim()),
           updatedAt: Value(_clock()),
+          dirty: const Value(true),
         ),
       );
 
@@ -82,10 +86,18 @@ class Repository {
       await (_db.update(
         _db.rankItems,
       )..where((i) => i.listId.equals(id))).write(
-        RankItemsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+        RankItemsCompanion(
+          deletedAt: Value(now),
+          updatedAt: Value(now),
+          dirty: const Value(true),
+        ),
       );
       await (_db.update(_db.rankLists)..where((l) => l.id.equals(id))).write(
-        RankListsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+        RankListsCompanion(
+          deletedAt: Value(now),
+          updatedAt: Value(now),
+          dirty: const Value(true),
+        ),
       );
     });
   }
@@ -147,6 +159,7 @@ class Repository {
               name: name.trim(),
               note: Value(note.trim()),
               photo: Value(photo),
+              photoDirty: Value(photo != null),
               createdAt: now,
               updatedAt: now,
             ),
@@ -170,7 +183,11 @@ class Repository {
         photo: clearPhoto
             ? const Value(null)
             : (photo == null ? const Value.absent() : Value(photo)),
+        photoDirty: (clearPhoto || photo != null)
+            ? const Value(true)
+            : const Value.absent(),
         updatedAt: Value(_clock()),
+        dirty: const Value(true),
       ),
     );
   }
@@ -178,7 +195,11 @@ class Repository {
   Future<void> deleteItem(String id) {
     final now = _clock();
     return (_db.update(_db.rankItems)..where((i) => i.id.equals(id))).write(
-      RankItemsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+      RankItemsCompanion(
+        deletedAt: Value(now),
+        updatedAt: Value(now),
+        dirty: const Value(true),
+      ),
     );
   }
 
@@ -200,7 +221,11 @@ class Repository {
       await (_db.update(
         _db.rankItems,
       )..where((i) => i.id.equals(itemId))).write(
-        RankItemsCompanion(rankKey: Value(key), updatedAt: Value(now)),
+        RankItemsCompanion(
+          rankKey: Value(key),
+          updatedAt: Value(now),
+          dirty: const Value(true),
+        ),
       );
       if (row != null) await _touchList(row.listId, now);
     });
@@ -212,11 +237,12 @@ class Repository {
         RankItemsCompanion(
           rankKey: const Value(null),
           updatedAt: Value(_clock()),
+          dirty: const Value(true),
         ),
       );
 
   Future<void> _touchList(String listId, DateTime now) =>
       (_db.update(_db.rankLists)..where((l) => l.id.equals(listId))).write(
-        RankListsCompanion(updatedAt: Value(now)),
+        RankListsCompanion(updatedAt: Value(now), dirty: const Value(true)),
       );
 }

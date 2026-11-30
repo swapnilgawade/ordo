@@ -5,7 +5,9 @@ import '../data/repository.dart';
 import '../theme.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/raised_card.dart';
+import 'account_screen.dart';
 import 'list_screen.dart';
+import '../sync/sync_controller.dart';
 
 /// All of the person's lists.
 class HomeScreen extends StatelessWidget {
@@ -93,15 +95,21 @@ class _Header extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'ORDO',
-          style: t.labelLarge?.copyWith(
-            color: OrdoColors.accent,
-            letterSpacing: 4,
-            fontSize: 13,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'ORDO',
+                style: t.labelLarge?.copyWith(
+                  color: OrdoColors.accent,
+                  letterSpacing: 4,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+            const _AccountButton(),
+          ],
         ),
-        const SizedBox(height: 10),
         Text('Your lists,\nin order.', style: t.displaySmall),
         if (count != null && count! > 0) ...[
           const SizedBox(height: 10),
@@ -237,6 +245,37 @@ class _ListCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Opens the account screen; the icon shows whether lists are syncing.
+class _AccountButton extends StatelessWidget {
+  const _AccountButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final sync = AppScope.syncOf(context);
+    return ListenableBuilder(
+      listenable: sync,
+      builder: (context, _) {
+        final (icon, label) = switch (sync.status) {
+          _ when !sync.available => (Icons.person_outline, 'Account'),
+          SyncStatus.signedOut => (Icons.person_outline, 'Sign in to sync'),
+          SyncStatus.syncing => (Icons.cloud_sync_outlined, 'Syncing'),
+          SyncStatus.offline => (
+            Icons.cloud_off_outlined,
+            'Offline, will sync later',
+          ),
+          SyncStatus.idle => (Icons.cloud_done_outlined, 'Synced'),
+        };
+        return IconButton(
+          tooltip: label,
+          icon: Icon(icon, color: OrdoColors.textMuted),
+          onPressed: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const AccountScreen())),
+        );
+      },
     );
   }
 }

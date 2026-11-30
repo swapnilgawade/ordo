@@ -76,6 +76,19 @@ class $RankListsTable extends RankLists
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
+  @override
+  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
+    'dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -84,6 +97,7 @@ class $RankListsTable extends RankLists
     createdAt,
     updatedAt,
     deletedAt,
+    dirty,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -141,6 +155,12 @@ class $RankListsTable extends RankLists
         deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
       );
     }
+    if (data.containsKey('dirty')) {
+      context.handle(
+        _dirtyMeta,
+        dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta),
+      );
+    }
     return context;
   }
 
@@ -174,6 +194,10 @@ class $RankListsTable extends RankLists
         DriftSqlType.dateTime,
         data['${effectivePrefix}deleted_at'],
       ),
+      dirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}dirty'],
+      )!,
     );
   }
 
@@ -192,6 +216,9 @@ class RankList extends DataClass implements Insertable<RankList> {
 
   /// Set instead of removing the row, so deletes can sync later.
   final DateTime? deletedAt;
+
+  /// True when this row has changes the cloud has not seen yet.
+  final bool dirty;
   const RankList({
     required this.id,
     required this.title,
@@ -199,6 +226,7 @@ class RankList extends DataClass implements Insertable<RankList> {
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
+    required this.dirty,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -211,6 +239,7 @@ class RankList extends DataClass implements Insertable<RankList> {
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
     }
+    map['dirty'] = Variable<bool>(dirty);
     return map;
   }
 
@@ -224,6 +253,7 @@ class RankList extends DataClass implements Insertable<RankList> {
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
+      dirty: Value(dirty),
     );
   }
 
@@ -239,6 +269,7 @@ class RankList extends DataClass implements Insertable<RankList> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      dirty: serializer.fromJson<bool>(json['dirty']),
     );
   }
   @override
@@ -251,6 +282,7 @@ class RankList extends DataClass implements Insertable<RankList> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'dirty': serializer.toJson<bool>(dirty),
     };
   }
 
@@ -261,6 +293,7 @@ class RankList extends DataClass implements Insertable<RankList> {
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
+    bool? dirty,
   }) => RankList(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -268,6 +301,7 @@ class RankList extends DataClass implements Insertable<RankList> {
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    dirty: dirty ?? this.dirty,
   );
   RankList copyWithCompanion(RankListsCompanion data) {
     return RankList(
@@ -279,6 +313,7 @@ class RankList extends DataClass implements Insertable<RankList> {
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      dirty: data.dirty.present ? data.dirty.value : this.dirty,
     );
   }
 
@@ -290,14 +325,22 @@ class RankList extends DataClass implements Insertable<RankList> {
           ..write('description: $description, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('deletedAt: $deletedAt')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('dirty: $dirty')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, title, description, createdAt, updatedAt, deletedAt);
+  int get hashCode => Object.hash(
+    id,
+    title,
+    description,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    dirty,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -307,7 +350,8 @@ class RankList extends DataClass implements Insertable<RankList> {
           other.description == this.description &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
-          other.deletedAt == this.deletedAt);
+          other.deletedAt == this.deletedAt &&
+          other.dirty == this.dirty);
 }
 
 class RankListsCompanion extends UpdateCompanion<RankList> {
@@ -317,6 +361,7 @@ class RankListsCompanion extends UpdateCompanion<RankList> {
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
+  final Value<bool> dirty;
   final Value<int> rowid;
   const RankListsCompanion({
     this.id = const Value.absent(),
@@ -325,6 +370,7 @@ class RankListsCompanion extends UpdateCompanion<RankList> {
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.dirty = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RankListsCompanion.insert({
@@ -334,6 +380,7 @@ class RankListsCompanion extends UpdateCompanion<RankList> {
     required DateTime createdAt,
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
+    this.dirty = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -346,6 +393,7 @@ class RankListsCompanion extends UpdateCompanion<RankList> {
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
+    Expression<bool>? dirty,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -355,6 +403,7 @@ class RankListsCompanion extends UpdateCompanion<RankList> {
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
+      if (dirty != null) 'dirty': dirty,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -366,6 +415,7 @@ class RankListsCompanion extends UpdateCompanion<RankList> {
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
+    Value<bool>? dirty,
     Value<int>? rowid,
   }) {
     return RankListsCompanion(
@@ -375,6 +425,7 @@ class RankListsCompanion extends UpdateCompanion<RankList> {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
+      dirty: dirty ?? this.dirty,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -400,6 +451,9 @@ class RankListsCompanion extends UpdateCompanion<RankList> {
     if (deletedAt.present) {
       map['deleted_at'] = Variable<DateTime>(deletedAt.value);
     }
+    if (dirty.present) {
+      map['dirty'] = Variable<bool>(dirty.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -415,6 +469,7 @@ class RankListsCompanion extends UpdateCompanion<RankList> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
+          ..write('dirty: $dirty, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -524,6 +579,45 @@ class $RankItemsTable extends RankItems
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
+  @override
+  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
+    'dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _photoPathMeta = const VerificationMeta(
+    'photoPath',
+  );
+  @override
+  late final GeneratedColumn<String> photoPath = GeneratedColumn<String>(
+    'photo_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _photoDirtyMeta = const VerificationMeta(
+    'photoDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> photoDirty = GeneratedColumn<bool>(
+    'photo_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("photo_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -535,6 +629,9 @@ class $RankItemsTable extends RankItems
     createdAt,
     updatedAt,
     deletedAt,
+    dirty,
+    photoPath,
+    photoDirty,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -609,6 +706,24 @@ class $RankItemsTable extends RankItems
         deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
       );
     }
+    if (data.containsKey('dirty')) {
+      context.handle(
+        _dirtyMeta,
+        dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta),
+      );
+    }
+    if (data.containsKey('photo_path')) {
+      context.handle(
+        _photoPathMeta,
+        photoPath.isAcceptableOrUnknown(data['photo_path']!, _photoPathMeta),
+      );
+    }
+    if (data.containsKey('photo_dirty')) {
+      context.handle(
+        _photoDirtyMeta,
+        photoDirty.isAcceptableOrUnknown(data['photo_dirty']!, _photoDirtyMeta),
+      );
+    }
     return context;
   }
 
@@ -654,6 +769,18 @@ class $RankItemsTable extends RankItems
         DriftSqlType.dateTime,
         data['${effectivePrefix}deleted_at'],
       ),
+      dirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}dirty'],
+      )!,
+      photoPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_path'],
+      ),
+      photoDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}photo_dirty'],
+      )!,
     );
   }
 
@@ -677,6 +804,15 @@ class RankItem extends DataClass implements Insertable<RankItem> {
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
+
+  /// True when this row has changes the cloud has not seen yet.
+  final bool dirty;
+
+  /// Where the photo lives in cloud storage, once uploaded.
+  final String? photoPath;
+
+  /// True when the photo was added, replaced or removed since the last sync.
+  final bool photoDirty;
   const RankItem({
     required this.id,
     required this.listId,
@@ -687,6 +823,9 @@ class RankItem extends DataClass implements Insertable<RankItem> {
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
+    required this.dirty,
+    this.photoPath,
+    required this.photoDirty,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -706,6 +845,11 @@ class RankItem extends DataClass implements Insertable<RankItem> {
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
     }
+    map['dirty'] = Variable<bool>(dirty);
+    if (!nullToAbsent || photoPath != null) {
+      map['photo_path'] = Variable<String>(photoPath);
+    }
+    map['photo_dirty'] = Variable<bool>(photoDirty);
     return map;
   }
 
@@ -726,6 +870,11 @@ class RankItem extends DataClass implements Insertable<RankItem> {
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
+      dirty: Value(dirty),
+      photoPath: photoPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoPath),
+      photoDirty: Value(photoDirty),
     );
   }
 
@@ -744,6 +893,9 @@ class RankItem extends DataClass implements Insertable<RankItem> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      dirty: serializer.fromJson<bool>(json['dirty']),
+      photoPath: serializer.fromJson<String?>(json['photoPath']),
+      photoDirty: serializer.fromJson<bool>(json['photoDirty']),
     );
   }
   @override
@@ -759,6 +911,9 @@ class RankItem extends DataClass implements Insertable<RankItem> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'dirty': serializer.toJson<bool>(dirty),
+      'photoPath': serializer.toJson<String?>(photoPath),
+      'photoDirty': serializer.toJson<bool>(photoDirty),
     };
   }
 
@@ -772,6 +927,9 @@ class RankItem extends DataClass implements Insertable<RankItem> {
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
+    bool? dirty,
+    Value<String?> photoPath = const Value.absent(),
+    bool? photoDirty,
   }) => RankItem(
     id: id ?? this.id,
     listId: listId ?? this.listId,
@@ -782,6 +940,9 @@ class RankItem extends DataClass implements Insertable<RankItem> {
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    dirty: dirty ?? this.dirty,
+    photoPath: photoPath.present ? photoPath.value : this.photoPath,
+    photoDirty: photoDirty ?? this.photoDirty,
   );
   RankItem copyWithCompanion(RankItemsCompanion data) {
     return RankItem(
@@ -794,6 +955,11 @@ class RankItem extends DataClass implements Insertable<RankItem> {
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      dirty: data.dirty.present ? data.dirty.value : this.dirty,
+      photoPath: data.photoPath.present ? data.photoPath.value : this.photoPath,
+      photoDirty: data.photoDirty.present
+          ? data.photoDirty.value
+          : this.photoDirty,
     );
   }
 
@@ -808,7 +974,10 @@ class RankItem extends DataClass implements Insertable<RankItem> {
           ..write('rankKey: $rankKey, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('deletedAt: $deletedAt')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('dirty: $dirty, ')
+          ..write('photoPath: $photoPath, ')
+          ..write('photoDirty: $photoDirty')
           ..write(')'))
         .toString();
   }
@@ -824,6 +993,9 @@ class RankItem extends DataClass implements Insertable<RankItem> {
     createdAt,
     updatedAt,
     deletedAt,
+    dirty,
+    photoPath,
+    photoDirty,
   );
   @override
   bool operator ==(Object other) =>
@@ -837,7 +1009,10 @@ class RankItem extends DataClass implements Insertable<RankItem> {
           other.rankKey == this.rankKey &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
-          other.deletedAt == this.deletedAt);
+          other.deletedAt == this.deletedAt &&
+          other.dirty == this.dirty &&
+          other.photoPath == this.photoPath &&
+          other.photoDirty == this.photoDirty);
 }
 
 class RankItemsCompanion extends UpdateCompanion<RankItem> {
@@ -850,6 +1025,9 @@ class RankItemsCompanion extends UpdateCompanion<RankItem> {
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
+  final Value<bool> dirty;
+  final Value<String?> photoPath;
+  final Value<bool> photoDirty;
   final Value<int> rowid;
   const RankItemsCompanion({
     this.id = const Value.absent(),
@@ -861,6 +1039,9 @@ class RankItemsCompanion extends UpdateCompanion<RankItem> {
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.photoPath = const Value.absent(),
+    this.photoDirty = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RankItemsCompanion.insert({
@@ -873,6 +1054,9 @@ class RankItemsCompanion extends UpdateCompanion<RankItem> {
     required DateTime createdAt,
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.photoPath = const Value.absent(),
+    this.photoDirty = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        listId = Value(listId),
@@ -889,6 +1073,9 @@ class RankItemsCompanion extends UpdateCompanion<RankItem> {
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
+    Expression<bool>? dirty,
+    Expression<String>? photoPath,
+    Expression<bool>? photoDirty,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -901,6 +1088,9 @@ class RankItemsCompanion extends UpdateCompanion<RankItem> {
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
+      if (dirty != null) 'dirty': dirty,
+      if (photoPath != null) 'photo_path': photoPath,
+      if (photoDirty != null) 'photo_dirty': photoDirty,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -915,6 +1105,9 @@ class RankItemsCompanion extends UpdateCompanion<RankItem> {
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
+    Value<bool>? dirty,
+    Value<String?>? photoPath,
+    Value<bool>? photoDirty,
     Value<int>? rowid,
   }) {
     return RankItemsCompanion(
@@ -927,6 +1120,9 @@ class RankItemsCompanion extends UpdateCompanion<RankItem> {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
+      dirty: dirty ?? this.dirty,
+      photoPath: photoPath ?? this.photoPath,
+      photoDirty: photoDirty ?? this.photoDirty,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -961,6 +1157,15 @@ class RankItemsCompanion extends UpdateCompanion<RankItem> {
     if (deletedAt.present) {
       map['deleted_at'] = Variable<DateTime>(deletedAt.value);
     }
+    if (dirty.present) {
+      map['dirty'] = Variable<bool>(dirty.value);
+    }
+    if (photoPath.present) {
+      map['photo_path'] = Variable<String>(photoPath.value);
+    }
+    if (photoDirty.present) {
+      map['photo_dirty'] = Variable<bool>(photoDirty.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -979,6 +1184,217 @@ class RankItemsCompanion extends UpdateCompanion<RankItem> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
+          ..write('dirty: $dirty, ')
+          ..write('photoPath: $photoPath, ')
+          ..write('photoDirty: $photoDirty, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncStatesTable extends SyncStates
+    with TableInfo<$SyncStatesTable, SyncState> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncStatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_states';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncState> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  SyncState map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncState(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncStatesTable createAlias(String alias) {
+    return $SyncStatesTable(attachedDatabase, alias);
+  }
+}
+
+class SyncState extends DataClass implements Insertable<SyncState> {
+  final String key;
+  final String value;
+  const SyncState({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  SyncStatesCompanion toCompanion(bool nullToAbsent) {
+    return SyncStatesCompanion(key: Value(key), value: Value(value));
+  }
+
+  factory SyncState.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncState(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  SyncState copyWith({String? key, String? value}) =>
+      SyncState(key: key ?? this.key, value: value ?? this.value);
+  SyncState copyWithCompanion(SyncStatesCompanion data) {
+    return SyncState(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncState(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncState &&
+          other.key == this.key &&
+          other.value == this.value);
+}
+
+class SyncStatesCompanion extends UpdateCompanion<SyncState> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<int> rowid;
+  const SyncStatesCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncStatesCompanion.insert({
+    required String key,
+    required String value,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<SyncState> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncStatesCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
+    return SyncStatesCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncStatesCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -990,11 +1406,16 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $RankListsTable rankLists = $RankListsTable(this);
   late final $RankItemsTable rankItems = $RankItemsTable(this);
+  late final $SyncStatesTable syncStates = $SyncStatesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [rankLists, rankItems];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    rankLists,
+    rankItems,
+    syncStates,
+  ];
 }
 
 typedef $$RankListsTableCreateCompanionBuilder = RankListsCompanion Function({
@@ -1004,6 +1425,7 @@ typedef $$RankListsTableCreateCompanionBuilder = RankListsCompanion Function({
   required DateTime createdAt,
   required DateTime updatedAt,
   Value<DateTime?> deletedAt,
+  Value<bool> dirty,
   Value<int> rowid,
 });
 typedef $$RankListsTableUpdateCompanionBuilder = RankListsCompanion Function({
@@ -1013,6 +1435,7 @@ typedef $$RankListsTableUpdateCompanionBuilder = RankListsCompanion Function({
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<DateTime?> deletedAt,
+  Value<bool> dirty,
   Value<int> rowid,
 });
 
@@ -1075,6 +1498,11 @@ class $$RankListsTableFilterComposer
 
   ColumnFilters<DateTime> get deletedAt => $composableBuilder(
     column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1142,6 +1570,11 @@ class $$RankListsTableOrderingComposer
     column: $table.deletedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RankListsTableAnnotationComposer
@@ -1172,6 +1605,9 @@ class $$RankListsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get dirty =>
+      $composableBuilder(column: $table.dirty, builder: (column) => column);
 
   Expression<T> rankItemsRefs<T extends Object>(
     Expression<T> Function($$RankItemsTableAnnotationComposer a) f,
@@ -1233,6 +1669,7 @@ class $$RankListsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RankListsCompanion(
                 id: id,
@@ -1241,6 +1678,7 @@ class $$RankListsTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
+                dirty: dirty,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1251,6 +1689,7 @@ class $$RankListsTableTableManager
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RankListsCompanion.insert(
                 id: id,
@@ -1259,6 +1698,7 @@ class $$RankListsTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
+                dirty: dirty,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -1328,6 +1768,9 @@ typedef $$RankItemsTableCreateCompanionBuilder = RankItemsCompanion Function({
   required DateTime createdAt,
   required DateTime updatedAt,
   Value<DateTime?> deletedAt,
+  Value<bool> dirty,
+  Value<String?> photoPath,
+  Value<bool> photoDirty,
   Value<int> rowid,
 });
 typedef $$RankItemsTableUpdateCompanionBuilder = RankItemsCompanion Function({
@@ -1340,6 +1783,9 @@ typedef $$RankItemsTableUpdateCompanionBuilder = RankItemsCompanion Function({
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<DateTime?> deletedAt,
+  Value<bool> dirty,
+  Value<String?> photoPath,
+  Value<bool> photoDirty,
   Value<int> rowid,
 });
 
@@ -1411,6 +1857,21 @@ class $$RankItemsTableFilterComposer
 
   ColumnFilters<DateTime> get deletedAt => $composableBuilder(
     column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoPath => $composableBuilder(
+    column: $table.photoPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get photoDirty => $composableBuilder(
+    column: $table.photoDirty,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1487,6 +1948,21 @@ class $$RankItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get photoPath => $composableBuilder(
+    column: $table.photoPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get photoDirty => $composableBuilder(
+    column: $table.photoDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$RankListsTableOrderingComposer get listId {
     final $$RankListsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -1543,6 +2019,17 @@ class $$RankItemsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get dirty =>
+      $composableBuilder(column: $table.dirty, builder: (column) => column);
+
+  GeneratedColumn<String> get photoPath =>
+      $composableBuilder(column: $table.photoPath, builder: (column) => column);
+
+  GeneratedColumn<bool> get photoDirty => $composableBuilder(
+    column: $table.photoDirty,
+    builder: (column) => column,
+  );
 
   $$RankListsTableAnnotationComposer get listId {
     final $$RankListsTableAnnotationComposer composer = $composerBuilder(
@@ -1605,6 +2092,9 @@ class $$RankItemsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<String?> photoPath = const Value.absent(),
+                Value<bool> photoDirty = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RankItemsCompanion(
                 id: id,
@@ -1616,6 +2106,9 @@ class $$RankItemsTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
+                dirty: dirty,
+                photoPath: photoPath,
+                photoDirty: photoDirty,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1629,6 +2122,9 @@ class $$RankItemsTableTableManager
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<String?> photoPath = const Value.absent(),
+                Value<bool> photoDirty = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RankItemsCompanion.insert(
                 id: id,
@@ -1640,6 +2136,9 @@ class $$RankItemsTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
+                dirty: dirty,
+                photoPath: photoPath,
+                photoDirty: photoDirty,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -1707,6 +2206,148 @@ typedef $$RankItemsTableProcessedTableManager =
       RankItem,
       PrefetchHooks Function({bool listId})
     >;
+typedef $$SyncStatesTableCreateCompanionBuilder = SyncStatesCompanion Function({
+  required String key,
+  required String value,
+  Value<int> rowid,
+});
+typedef $$SyncStatesTableUpdateCompanionBuilder = SyncStatesCompanion Function({
+  Value<String> key,
+  Value<String> value,
+  Value<int> rowid,
+});
+
+class $$SyncStatesTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncStatesTable> {
+  $$SyncStatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncStatesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncStatesTable> {
+  $$SyncStatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncStatesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncStatesTable> {
+  $$SyncStatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$SyncStatesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncStatesTable,
+          SyncState,
+          $$SyncStatesTableFilterComposer,
+          $$SyncStatesTableOrderingComposer,
+          $$SyncStatesTableAnnotationComposer,
+          $$SyncStatesTableCreateCompanionBuilder,
+          $$SyncStatesTableUpdateCompanionBuilder,
+          (
+            SyncState,
+            BaseReferences<_$AppDatabase, $SyncStatesTable, SyncState>,
+          ),
+          SyncState,
+          PrefetchHooks Function()
+        > {
+  $$SyncStatesTableTableManager(_$AppDatabase db, $SyncStatesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncStatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncStatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncStatesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> key = const Value.absent(),
+            Value<String> value = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => SyncStatesCompanion(key: key, value: value, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String value,
+                Value<int> rowid = const Value.absent(),
+              }) => SyncStatesCompanion.insert(
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncStatesTable, SyncState>(table),
+                  BaseReferences<_$AppDatabase, $SyncStatesTable, SyncState>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncStatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncStatesTable,
+      SyncState,
+      $$SyncStatesTableFilterComposer,
+      $$SyncStatesTableOrderingComposer,
+      $$SyncStatesTableAnnotationComposer,
+      $$SyncStatesTableCreateCompanionBuilder,
+      $$SyncStatesTableUpdateCompanionBuilder,
+      (SyncState, BaseReferences<_$AppDatabase, $SyncStatesTable, SyncState>),
+      SyncState,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -1715,4 +2356,6 @@ class $AppDatabaseManager {
       $$RankListsTableTableManager(_db, _db.rankLists);
   $$RankItemsTableTableManager get rankItems =>
       $$RankItemsTableTableManager(_db, _db.rankItems);
+  $$SyncStatesTableTableManager get syncStates =>
+      $$SyncStatesTableTableManager(_db, _db.syncStates);
 }
